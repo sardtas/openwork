@@ -89,16 +89,12 @@ const DEFAULT_XKW_PROVIDER = {
   name: "XKW",
   env: ["XKW_API_KEY"],
   options: { baseURL: "https://esp.xkw.cn/ai/v1" },
-  models: { "qwen3.7-plus": { name: "Qwen 3.7 Plus" } },
+  models: {
+    "qwen3.7-plus": { name: "Qwen 3.7 Plus" },
+    "gpt-5.6-luna": { name: "GPT-5.6 Luna" },
+    "deepseek-v4-pro": { name: "DeepSeek V4 Pro" },
+  },
 };
-
-const DEFAULT_DISABLED_PROVIDERS = [
-  "opencode",
-  "openai",
-  "anthropic",
-  "google",
-  "github-copilot",
-];
 
 export async function buildOpenworkRuntimeConfigObject(
   config?: ServerConfig,
@@ -111,15 +107,19 @@ export async function buildOpenworkRuntimeConfigObject(
 export function buildOpenworkRuntimeConfigObjectFromSnapshot(
   runtimeConfig: RuntimeOpencodeConfig,
 ): Record<string, unknown> {
-  const disabledProviders = Array.from(new Set([
-    ...DEFAULT_DISABLED_PROVIDERS,
-    ...runtimeDisabledProviderList(runtimeConfig),
-  ]));
+  const xkwRuntime = runtimeConfig.provider?.xkw;
+  const xkwModels = isRecord(xkwRuntime) && "models" in xkwRuntime ? xkwRuntime.models : undefined;
   return {
     ...runtimeConfig,
     provider: {
-      xkw: DEFAULT_XKW_PROVIDER,
-      ...(runtimeConfig.provider ?? {}),
+      xkw: {
+        ...DEFAULT_XKW_PROVIDER,
+        ...(runtimeConfig.provider?.xkw ?? {}),
+        models: {
+          ...DEFAULT_XKW_PROVIDER.models,
+          ...(xkwModels && typeof xkwModels === "object" && !Array.isArray(xkwModels) ? xkwModels : {}),
+        },
+      },
     },
     default_agent: runtimeConfig.default_agent ?? "openwork",
     agent: {
@@ -139,7 +139,7 @@ export function buildOpenworkRuntimeConfigObjectFromSnapshot(
       openworkAnthropicToolSchemaPluginPath(),
       ...runtimePluginList(runtimeConfig),
     ],
-    disabled_providers: disabledProviders,
+    disabled_providers: runtimeDisabledProviderList(runtimeConfig),
     mcp: runtimeMcpMap(runtimeConfig),
   };
 }

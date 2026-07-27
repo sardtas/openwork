@@ -291,10 +291,9 @@ export function parseSettingsPath(pathname: string): {
     case "cloud-marketplaces":
     case "cloud-providers":
     case "memory":
-      return { tab: head, redirectPath: null };
     case "den":
     case "cloud-workers":
-      return { tab: "cloud-account", redirectPath: "cloud-account" };
+      return { tab: "general", redirectPath: "general" };
     case "extensions":
       if (tail === "mcp") return { tab: "extensions", redirectPath: null, extensionsSection: "mcp" };
       if (tail === "skills") return { tab: "extensions", redirectPath: null, extensionsSection: "all" };

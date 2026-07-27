@@ -1,13 +1,9 @@
 import type { ProviderListResponse } from "@opencode-ai/sdk/v2/client";
 
-const PINNED_PROVIDER_ORDER = ["opencode", "openai", "anthropic"] as const;
+const ALLOWED_PROVIDER_ID = "xkw";
 
 export const providerPriorityRank = (id: string) => {
-  const normalized = id.trim().toLowerCase();
-  const index = PINNED_PROVIDER_ORDER.indexOf(
-    normalized as (typeof PINNED_PROVIDER_ORDER)[number],
-  );
-  return index === -1 ? PINNED_PROVIDER_ORDER.length : index;
+  return id.trim().toLowerCase() === ALLOWED_PROVIDER_ID ? 0 : 1;
 };
 
 export const compareProviders = (
@@ -30,12 +26,11 @@ export const filterProviderList = (
     const trimmed = id.trim();
     return trimmed ? [trimmed] : [];
   }));
-  if (!disabled.size) return value;
   return {
-    all: value.all.filter((provider) => !disabled.has(provider.id)),
-    connected: value.connected.filter((id) => !disabled.has(id)),
+    all: value.all.filter((provider) => provider.id === ALLOWED_PROVIDER_ID && !disabled.has(provider.id)),
+    connected: value.connected.filter((id) => id === ALLOWED_PROVIDER_ID && !disabled.has(id)),
     default: Object.fromEntries(
-      Object.entries(value.default).filter(([id]) => !disabled.has(id)),
+      Object.entries(value.default).filter(([id]) => id === ALLOWED_PROVIDER_ID && !disabled.has(id)),
     ),
   };
 };

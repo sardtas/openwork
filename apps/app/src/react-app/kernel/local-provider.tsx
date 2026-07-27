@@ -80,7 +80,7 @@ type LocalContextValue = {
 const LocalContext = createContext<LocalContextValue | undefined>(undefined);
 
 const UI_STORAGE_KEY = "openwork.ui";
-export const DEFAULT_SHOW_THINKING = true;
+export const DEFAULT_SHOW_THINKING = false;
 
 const INITIAL_UI: LocalUIState = { view: "settings", tab: "general" };
 const INITIAL_PREFS: LocalPreferences = {

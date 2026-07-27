@@ -23,6 +23,7 @@ import {
 import type { SessionStatus } from "@opencode-ai/sdk/v2/client"
 import { openDesktopUrl } from "@/app/lib/desktop"
 import { SYNTHETIC_SESSION_ERROR_MESSAGE_PREFIX } from "@/app/types"
+import { t } from "@/i18n"
 import { ApplyPatchTool } from "@/components/tools/apply-patch"
 import { BashTool } from "@/components/tools/bash"
 import { EditTool } from "@/components/tools/edit"
@@ -313,14 +314,14 @@ function CopyMessageButton({ messages }: CopyMessageButtonProps) {
   }
 
   return (
-    <MessageAction tooltip={copied ? "Copied!" : "Copy"}>
+    <MessageAction tooltip={copied ? t("session.message_copied") : t("session.message_copy")}>
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Copy message"
+        aria-label={t("session.message_copy")}
         onClick={() => void onCopy()}
       >
-        {copied ? <Check /> : <Copy />}
+        {copied ? <Check size={16} strokeWidth={2} /> : <Copy size={16} strokeWidth={2} />}
       </Button>
     </MessageAction>
   )
@@ -487,41 +488,41 @@ const UserMessage = React.memo(
                 {!isStreaming && (
                   <MessageActions
                     className={cn(
-                      "flex items-center gap-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                      "flex items-center gap-0 text-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                     )}
                   >
                     <MessageTimestamp message={message} className="mr-1.5" />
                     <CopyMessageButton messages={[message]} />
                     {messageText ? (
-                      <MessageAction tooltip="Edit message">
+                      <MessageAction tooltip={t("session.message_edit")}>
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label="Edit message"
+                          aria-label={t("session.message_edit")}
                           onClick={() => onEditUserMessage(message.id, messageText)}
                         >
-                          <Pencil />
+                          <Pencil size={16} strokeWidth={2} />
                         </Button>
                       </MessageAction>
                     ) : null}
-                    <MessageAction tooltip="Branch in new chat">
+                    <MessageAction tooltip={t("session.message_branch")}>
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Branch in new chat"
+                        aria-label={t("session.message_branch")}
                         onClick={() => onForkAtMessage(message.id)}
                       >
-                        <Split className="rotate-90" />
+                        <Split size={16} strokeWidth={2} className="rotate-90" />
                       </Button>
                     </MessageAction>
-                    <MessageAction tooltip="Revert">
+                    <MessageAction tooltip={t("session.revert_label")}>
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Revert"
+                        aria-label={t("session.revert_label")}
                         onClick={() => onRevertToUserMessage(message.id)}
                       >
-                        <Undo2 />
+                        <Undo2 size={16} strokeWidth={2} />
                       </Button>
                     </MessageAction>
                   </MessageActions>
@@ -532,7 +533,7 @@ const UserMessage = React.memo(
           <ContextMenuContent className="w-56">
             {messageText ? (
               <ContextMenuItem onClick={() => onEditUserMessage(message.id, messageText)}>
-                <Pencil className="size-4" />
+                <Pencil size={16} strokeWidth={2} />
                 Edit message
               </ContextMenuItem>
             ) : null}
@@ -543,11 +544,11 @@ const UserMessage = React.memo(
               </ContextMenuItem>
             ) : null}
             <ContextMenuItem onClick={() => onForkAtMessage(message.id)}>
-              <Split className="size-4 rotate-90" />
+              <Split size={16} strokeWidth={2} className="rotate-90" />
               Branch in new chat
             </ContextMenuItem>
             <ContextMenuItem onClick={() => onRevertToUserMessage(message.id)}>
-              <Undo2 className="size-4" />
+              <Undo2 size={16} strokeWidth={2} />
               Revert
             </ContextMenuItem>
           </ContextMenuContent>
@@ -790,28 +791,28 @@ function MessageGroup({
       {proseItems.map((item, groupIndex) => renderItem(item, stepItems.length + groupIndex))}
       {lastTextMessage && !isStreaming && (
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 px-2 opacity-0 transition-opacity duration-150 group-hover/message-group:opacity-100 md:px-8">
-          <MessageActions className="flex gap-0">
+          <MessageActions className="flex gap-0 text-foreground">
             <CopyMessageButton messages={renderableItems.map((item) => item.message)} />
             {lastRealItem ? (
               <>
-                <MessageAction tooltip="Branch in new chat">
+                <MessageAction tooltip={t("session.message_branch")}>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Branch in new chat"
+                    aria-label={t("session.message_branch")}
                     onClick={() => onForkAtMessage(lastRealItem.message.id)}
                   >
-                    <Split className="rotate-90" />
+                    <Split size={16} strokeWidth={2} className="rotate-90" />
                   </Button>
                 </MessageAction>
-                <MessageAction tooltip="Revert">
+                <MessageAction tooltip={t("session.revert_label")}>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Revert"
+                    aria-label={t("session.revert_label")}
                     onClick={() => onRevertToUserMessage(lastRealItem.message.id)}
                   >
-                    <Undo2 />
+                    <Undo2 size={16} strokeWidth={2} />
                   </Button>
                 </MessageAction>
               </>

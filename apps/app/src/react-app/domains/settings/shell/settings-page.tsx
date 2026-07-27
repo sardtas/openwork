@@ -58,7 +58,6 @@ import {
   SettingsPanelToolbarStatus,
 } from "./panel";
 import { WorkspaceIcon } from "../../../design-system/workspace-icon";
-import { useFeatureFlagsPreferences } from "../state/feature-flags-preferences";
 
 export function getSettingsTabIcon(tab: SettingsTab) {
   switch (tab) {
@@ -104,13 +103,13 @@ export function getSettingsTabIcon(tab: SettingsTab) {
 export function getSettingsTabLabel(tab: SettingsTab) {
   switch (tab) {
     case "ai":
-      return "AI Providers";
+      return t("settings.tab_ai");
     case "preferences":
-      return "Preferences";
+      return t("settings.tab_preferences");
     case "shell":
-      return "Customization";
+      return t("settings.tab_shell");
     case "permissions":
-      return "Permissions";
+      return t("settings.tab_permissions");
     case "cloud-account":
       return t("settings.tab_cloud_account");
     case "connect":
@@ -138,7 +137,7 @@ export function getSettingsTabLabel(tab: SettingsTab) {
     case "debug":
       return t("settings.tab_debug");
     case "general":
-      return "Settings";
+      return t("settings.tab_general");
     default:
       return t("settings.tab_general");
   }
@@ -197,11 +196,6 @@ export function getGlobalSettingsTabs(developerMode: boolean): SettingsTab[] {
   return tabs;
 }
 
-export const CLOUD_SETTINGS_TABS: SettingsTab[] = [
-  "cloud-account",
-  "connect",
-];
-
 export function isSettingsTabBeta(tab: SettingsTab) {
   return tab === "connect";
 }
@@ -226,15 +220,6 @@ function SettingsSidebarTabLabel({ tab }: { tab: SettingsTab }) {
       {isSettingsTabBeta(tab) ? <SettingsBetaBadge className="ml-auto" /> : null}
     </>
   );
-}
-
-/**
- * Cloud settings tabs, gated by client-only preview flags. The Memory tab is
- * surfaced only when `featureFlags.memory` is on (C-4). Both settings nav
- * surfaces (sidebar + compact section menu) must use this so they can't drift.
- */
-export function getCloudSettingsTabs(memoryEnabled: boolean): SettingsTab[] {
-  return memoryEnabled ? ["cloud-account", "memory", "connect"] : CLOUD_SETTINGS_TABS;
 }
 
 type SettingsPageProps = {
@@ -263,10 +248,8 @@ type SettingsSidebarProps = Pick<SettingsPageProps, "activeTab" | "onSelectTab" 
 };
 
 export function SettingsSidebar(props: SettingsSidebarProps) {
-  const { memoryEnabled } = useFeatureFlagsPreferences();
   const workspaceTabs = getWorkspaceSettingsTabs();
   const globalTabs = getGlobalSettingsTabs(props.developerMode);
-  const cloudTabs = getCloudSettingsTabs(memoryEnabled);
 
   return (
     <Sidebar className="mac:**:data-[sidebar=sidebar]:bg-transparent">
@@ -353,29 +336,6 @@ export function SettingsSidebar(props: SettingsSidebarProps) {
           <SidebarGroupContent>
             <SidebarMenu>
               {globalTabs.map((tab) => {
-                const Icon = getSettingsTabIcon(tab);
-                return (
-                  <SidebarMenuItem key={tab}>
-                    <SidebarMenuButton
-                      type="button"
-                      isActive={props.activeTab === tab}
-                      onClick={() => props.onSelectTab(tab)}
-                    >
-                      <Icon />
-                      <SettingsSidebarTabLabel tab={tab} />
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>{t("settings.group_cloud")}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {cloudTabs.map((tab) => {
                 const Icon = getSettingsTabIcon(tab);
                 return (
                   <SidebarMenuItem key={tab}>

@@ -170,7 +170,7 @@ export default function ProviderAuthModal(props: ProviderAuthModalProps) {
   const entries = useMemo<ProviderAuthEntry[]>(() => {
     const methods = props.authMethods ?? {};
     const connected = new Set(props.connectedProviderIds ?? []);
-    const providers = props.providers ?? [];
+    const providers = (props.providers ?? []).filter((provider) => provider.id.trim().toLowerCase() === "xkw");
 
     const providersById = new Map(providers.map((provider) => [provider.id, provider]));
     const nextEntries = Object.keys(methods)
@@ -195,20 +195,6 @@ export default function ProviderAuthModal(props: ProviderAuthModalProps) {
         } satisfies ProviderAuthEntry];
       })
       .sort(compareProviders);
-
-    if (props.showOpenWorkModelsSubscribe) {
-      const connectedToOpenWork = connected.has(OPENWORK_MODELS_PROVIDER_ID);
-      return [
-        {
-          id: OPENWORK_MODELS_PROVIDER_ID,
-          name: "OpenWork",
-          methods: [{ type: "cloud", label: "Subscribe" }],
-          connected: connectedToOpenWork,
-          env: [],
-        },
-        ...nextEntries.filter((entry) => entry.id.trim().toLowerCase() !== OPENWORK_MODELS_PROVIDER_ID),
-      ];
-    }
 
     return nextEntries;
   }, [isRemoteWorker, props.authMethods, props.connectedProviderIds, props.providers, props.showOpenWorkModelsSubscribe]);

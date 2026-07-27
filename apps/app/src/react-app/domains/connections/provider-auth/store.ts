@@ -32,6 +32,8 @@ import {
   compareProviders,
   filterProviderList,
 } from "../../../../app/utils/providers";
+
+const ALLOWED_PROVIDER_ID = "xkw";
 import { getReactQueryClient } from "../../../infra/query-client";
 import { ensureProviderListQuery } from "../../../infra/provider-list-query";
 import type { OpenworkServerStoreSnapshot } from "../openwork-server-store";
@@ -221,7 +223,7 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
 
     for (const provider of options.providers()) {
       const id = provider.id?.trim();
-      if (!id) continue;
+      if (!id || id.toLowerCase() !== ALLOWED_PROVIDER_ID) continue;
       if (isDesktopProviderBlocked({ providerId: id, checkRestriction: options.checkDesktopAppRestriction })) continue;
       merged.set(id, {
         id,
@@ -1034,7 +1036,7 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
 
     for (const provider of availableProviders ?? []) {
       const id = provider.id?.trim();
-      if (!id) continue;
+      if (!id || id.toLowerCase() !== ALLOWED_PROVIDER_ID) continue;
       if (isDesktopProviderBlocked({ providerId: id, checkRestriction: options.checkDesktopAppRestriction })) continue;
       if (!Array.isArray(provider.env) || provider.env.length === 0) continue;
       const existing = merged[id] ?? [];
@@ -1063,7 +1065,7 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
 
     for (const provider of cloudProviders) {
       const id = provider.providerId.trim();
-      if (!id) continue;
+      if (!id || id.toLowerCase() !== ALLOWED_PROVIDER_ID) continue;
       if (isDesktopProviderBlocked({ providerId: id, checkRestriction: options.checkDesktopAppRestriction })) continue;
       const existing = merged[id] ?? [];
       if (
@@ -1344,6 +1346,7 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
         await openworkClient.upsertUserEnv([
           { key: envNames[0], value: trimmed },
         ]);
+        // A managed OpenCode child is recreated by the shell when env changes are pending.
         await openworkClient.setUserEnvPendingChanges(true);
       } else {
         await c.auth.set({ providerID: providerId, auth: { type: "api", key: trimmed } });
