@@ -19,6 +19,51 @@ import {
   useSessionActivityStore,
 } from "../status/session-activity-store";
 import { notifyDesktopEvent } from "../../../shell/desktop-notifications";
+import { xkwBrowserAuthStart } from "@/app/lib/desktop";
+import { isDesktopRuntime } from "@/app/lib/runtime-env";
+
+export function isXkwAuthenticationError(error: unknown) {
+  const pending: Array<{ inspectMessage: boolean; value: unknown }> = [{ inspectMessage: true, value: error }];
+  const visited = new Set<object>();
+  let hasAuthenticationStatus = false;
+  let hasMissingApiKeyMessage = false;
+  let hasXkwProvider = false;
+  while (pending.length) {
+    const current = pending.shift();
+    const value = current?.value;
+    if (typeof value === "string") {
+      if (/^\s*Status:\s*(401|403)\s*$/im.test(value)) hasAuthenticationStatus = true;
+      if (current?.inspectMessage && (/缺少apiKey/i.test(value) || /\bmissing api key\b/i.test(value))) {
+        hasMissingApiKeyMessage = true;
+      }
+      continue;
+    }
+    if (!value || typeof value !== "object" || visited.has(value)) continue;
+    visited.add(value);
+    const status = Reflect.get(value, "statusCode") ?? Reflect.get(value, "status");
+    const provider =
+      Reflect.get(value, "providerID") ??
+      Reflect.get(value, "providerId") ??
+      Reflect.get(value, "provider");
+    hasAuthenticationStatus ||= status === 401 || status === 403;
+    hasXkwProvider ||= typeof provider === "string" && provider.toLowerCase() === "xkw";
+    for (const field of ["data", "cause", "metadata"]) {
+      pending.push({ inspectMessage: false, value: Reflect.get(value, field) });
+    }
+    for (const field of ["message", "responseBody", "body", "response", "error"]) {
+      const nested = Reflect.get(value, field);
+      pending.push({ inspectMessage: true, value: nested });
+      if (field === "responseBody" && typeof nested === "string") {
+        try {
+          pending.push({ inspectMessage: true, value: JSON.parse(nested) });
+        } catch {
+          // A non-JSON response body can still contain the explicit missing-key message.
+        }
+      }
+    }
+  }
+  return hasAuthenticationStatus && (hasXkwProvider || hasMissingApiKeyMessage);
+}
 
 type SyncOptions = {
   workspaceId: string;
@@ -659,8 +704,12 @@ function applyEvent(entry: SyncEntry, workspaceId: string, event: OpencodeEvent)
 
   if (event.type === "session.error") {
     const sessionId = sessionIdFromProperties(event.properties);
+    const sessionError = sessionErrorFromProperties(event.properties);
+    if (isDesktopRuntime() && isXkwAuthenticationError(sessionError)) {
+      void xkwBrowserAuthStart().catch(() => undefined);
+    }
     if (sessionId) {
-      const errorText = describeOpencodeSessionError(sessionErrorFromProperties(event.properties));
+      const errorText = describeOpencodeSessionError(sessionError);
       const runStartedAt = takeTaskRunStart(sessionId);
       if (runStartedAt !== null) {
         captureAnalyticsEvent("task_run_errored", {

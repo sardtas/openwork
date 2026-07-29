@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import net from "node:net";
 import { existsSync } from "node:fs";
 import {
+  chmod,
   cp,
   mkdir,
   readFile,
@@ -31,6 +32,7 @@ import { createUiControlServer } from "./ui-control-server.mjs";
 import { createApplicationMenu } from "./app-menu.mjs";
 import { applyBrandAppName } from "./brand-app-name.mjs";
 import { createBrowserPanel } from "./browser-panel.mjs";
+import { createXkwBrowserAuth } from "./xkw-browser-auth.mjs";
 import { createWorkspaceStore } from "./workspace-store.mjs";
 import {
   buildNukeManifest,
@@ -929,6 +931,7 @@ const browserPanel = createBrowserPanel({
   getWindow: () => mainWindow,
   onDeepLink: (urls) => queueDeepLinks(urls),
 });
+let xkwBrowserAuth = null;
 
 const workspaceStore = createWorkspaceStore({
   app,
@@ -1101,6 +1104,71 @@ const runtimeManager = createRuntimeManager({
   desktopRoot: path.resolve(__dirname, ".."),
   listLocalWorkspacePaths: () => workspaceStore.listLocalWorkspacePaths(),
 });
+
+function xkwEnvStorePath() {
+  const override = process.env.OPENWORK_ENV_STORE?.trim();
+  return override ? path.resolve(override) : path.join(configHomePath(), "openwork", "env.json");
+}
+
+async function hasXkwApiKey() {
+  if (process.env.XKW_API_KEY?.trim()) return true;
+  try {
+    const raw = await readFile(xkwEnvStorePath(), "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.variables) && parsed.variables.some(
+      (entry) => entry?.key === "XKW_API_KEY" && typeof entry.value === "string" && entry.value.trim(),
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function saveXkwApiKey(key) {
+  const envPath = xkwEnvStorePath();
+  let parsed = null;
+  try {
+    parsed = JSON.parse(await readFile(envPath, "utf8"));
+  } catch (error) {
+    if (existsSync(envPath)) throw error;
+  }
+  if (parsed && !Array.isArray(parsed.variables)) {
+    throw new Error("Environment variable store has an invalid format");
+  }
+  const variables = Array.isArray(parsed?.variables)
+    ? parsed.variables.filter((entry) => entry?.key !== "XKW_API_KEY")
+    : [];
+  const now = Date.now();
+  variables.push({ key: "XKW_API_KEY", value: key, updatedAt: now });
+  variables.sort((left, right) => String(left?.key ?? "").localeCompare(String(right?.key ?? "")));
+  await mkdir(path.dirname(envPath), { recursive: true });
+  const tempPath = path.join(
+    path.dirname(envPath),
+    `.env.${process.pid}.${now}.${Math.random().toString(16).slice(2)}.tmp`,
+  );
+  await writeFile(
+    tempPath,
+    JSON.stringify({ schemaVersion: 1, updatedAt: now, variables }, null, 2) + "\n",
+    {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 0o600,
+    },
+  );
+  try {
+    if (process.platform !== "win32") await chmod(tempPath, 0o600);
+    await rename(tempPath, envPath);
+    if (process.platform !== "win32") await chmod(envPath, 0o600);
+  } catch (error) {
+    await rm(tempPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
+  process.env.XKW_API_KEY = key;
+}
+
+async function restartAfterXkwApiKeySave() {
+  const engine = await runtimeManager.engineInfo();
+  if (engine.projectDir) await runtimeManager.engineRestart({});
+}
 
 let runtimeDisposedForQuit = false;
 let runtimeDisposeInProgress = false;
@@ -1601,6 +1669,13 @@ const desktopCommandHandlers = {
   },
   "engineRestart": async (event, ...args) => {
       return runtimeManager.engineRestart(args[0] ?? {});
+  },
+  "xkwBrowserAuthStart": async (event, ...args) => {
+      const authenticated = await hasXkwApiKey();
+      return {
+        started: await xkwBrowserAuth?.start() === true,
+        authenticated,
+      };
   },
   "engineInfo": async (event, ...args) => {
       return runtimeManager.engineInfo();
@@ -2242,6 +2317,7 @@ async function createMainWindow() {
   });
 
   mainWindow.on("closed", () => {
+    xkwBrowserAuth?.stop();
     browserPanel.destroy();
     mainWindow = null;
   });
@@ -2388,6 +2464,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("before-quit", (event) => {
+    xkwBrowserAuth?.stop();
     if (runtimeDisposedForQuit) return;
     event.preventDefault();
     if (runtimeDisposeInProgress) return;
@@ -2454,6 +2531,18 @@ if (!app.requestSingleInstanceLock()) {
 
     queueDeepLinks(forwardedDeepLinks(process.argv));
     const win = await createMainWindow();
+    xkwBrowserAuth = createXkwBrowserAuth({
+      hasApiKey: hasXkwApiKey,
+      openLogin: (url, onClose, onResponse) => browserPanel.openUserUrl(url, onClose, onResponse),
+      restart: restartAfterXkwApiKeySave,
+      saveApiKey: saveXkwApiKey,
+    });
+    void xkwBrowserAuth.startIfMissing().catch((error) => {
+      console.warn(
+        "[xkw-auth] browser authentication could not start",
+        error instanceof Error ? error.message : String(error),
+      );
+    });
     if (process.platform === "linux") {
       await applyDesktopBootstrapBrandIcon(bootstrapConfig, applyBrandIconUrl);
     }

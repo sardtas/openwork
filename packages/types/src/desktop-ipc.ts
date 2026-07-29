@@ -438,6 +438,7 @@ export type DesktopCommandMap = {
   runtimeStatus: { args: []; result: unknown };
   engineStop: { args: []; result: EngineInfo };
   engineRestart: { args: [options?: Record<string, unknown>]; result: EngineInfo };
+  xkwBrowserAuthStart: { args: []; result: { started: boolean; authenticated: boolean } };
   engineInfo: { args: []; result: EngineInfo };
   engineDoctor: { args: [projectDir?: string]; result: EngineDoctorResult };
   engineInstall: { args: []; result: unknown };

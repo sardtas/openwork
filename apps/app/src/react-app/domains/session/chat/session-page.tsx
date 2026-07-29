@@ -1329,8 +1329,8 @@ export function SessionPage(props: SessionPageProps) {
                           >
                             <img src="https://cdn.simpleicons.org/googlesheets" alt="" width={20} height={20} className="mt-0.5 shrink-0" />
                             <div>
-                              <div className="text-[13px] font-medium text-dls-text">Edit a CSV</div>
-                              <div className="mt-0.5 text-[11px] text-dls-secondary">Create a sample spreadsheet with customer data</div>
+                              <div className="text-[13px] font-medium text-dls-text">新建CSV文件</div>
+                              <div className="mt-0.5 text-[11px] text-dls-secondary">使用提示语新建CSV文件</div>
                             </div>
                           </button>
                           <button
@@ -1345,8 +1345,8 @@ export function SessionPage(props: SessionPageProps) {
                           >
                             <img src={resolveExtensionIconSrc("/openwork-mark.svg")} alt="" width={20} height={20} className="mt-0.5 shrink-0" />
                             <div>
-                              <div className="text-[13px] font-medium text-dls-text">Browse the web</div>
-                              <div className="mt-0.5 text-[11px] text-dls-secondary">Search Craigslist for couches and list the results</div>
+                              <div className="text-[13px] font-medium text-dls-text">上网查信息</div>
+                              <div className="mt-0.5 text-[11px] text-dls-secondary">使用提示词查找信息</div>
                             </div>
                           </button>
                           <button
@@ -1358,8 +1358,8 @@ export function SessionPage(props: SessionPageProps) {
                           >
                             <img src="https://cdn.simpleicons.org/hackthebox" alt="" width={20} height={20} className="mt-0.5 shrink-0" />
                             <div>
-                              <div className="text-[13px] font-medium text-dls-text">Connect an extension</div>
-                              <div className="mt-0.5 text-[11px] text-dls-secondary">Add MCP servers, plugins, and integrations</div>
+                              <div className="text-[13px] font-medium text-dls-text">配置mcp或插件功能</div>
+                              <div className="mt-0.5 text-[11px] text-dls-secondary">点击进入配置项功能 </div>
                             </div>
                           </button>
                         </div>

@@ -468,7 +468,11 @@ export function createBrowserPanel({ getWindow, remoteDebugPort, onDeepLink }) {
     callback(browserProxy.username, browserProxy.password);
   });
 
-  function createBrowserTab(url = "about:blank", { select = true } = {}) {
+  /**
+   * @param {string} [url]
+   * @param {{ select?: boolean, onClose?: () => void, onResponse?: (payload: { url: string, body: string }) => void }} [options]
+   */
+  function createBrowserTab(url = "about:blank", { select = true, onClose, onResponse } = {}) {
     const tabId = createBrowserTabId();
     const view = new WebContentsView({
       webPreferences: {
@@ -490,6 +494,25 @@ export function createBrowserPanel({ getWindow, remoteDebugPort, onDeepLink }) {
       void shell.openExternal(targetUrl);
       return { action: "deny" };
     });
+    if (onResponse) {
+      const responseUrls = new Map();
+      view.webContents.debugger.attach("1.3");
+      void view.webContents.debugger.sendCommand("Network.enable");
+      view.webContents.debugger.on("message", (_event, method, params) => {
+        if (method === "Network.responseReceived" && params.type === "Fetch") {
+          responseUrls.set(params.requestId, String(params.response?.url ?? ""));
+          return;
+        }
+        if (method !== "Network.loadingFinished") return;
+        const responseUrl = responseUrls.get(params.requestId);
+        if (!responseUrl) return;
+        responseUrls.delete(params.requestId);
+        void view.webContents.debugger
+          .sendCommand("Network.getResponseBody", { requestId: params.requestId })
+          .then(({ body }) => onResponse({ url: responseUrl, body }))
+          .catch(() => undefined);
+      });
+    }
     view.webContents.on("did-start-navigation", (_event, targetUrl, isInPlace, isMainFrame) => {
       if (!isMainFrame || isInPlace) return;
       const target = String(targetUrl ?? "");
@@ -540,6 +563,7 @@ export function createBrowserPanel({ getWindow, remoteDebugPort, onDeepLink }) {
       browserTabs.delete(tabId);
       browserTabOrder = browserTabOrder.filter((id) => id !== tabId);
       if (activeBrowserTabId === tabId) activeBrowserTabId = browserTabOrder[0] ?? null;
+      onClose?.();
       sendBrowserState();
     });
     if (select || !activeBrowserTabId) {
@@ -802,7 +826,15 @@ export function createBrowserPanel({ getWindow, remoteDebugPort, onDeepLink }) {
 
   return {
     destroy: destroyBrowserView,
+    getSession: () => session.fromPartition(BROWSER_SESSION_PARTITION),
     isMainWindowAllowedNavigation,
+    openUserUrl: (url, onClose, onResponse) => {
+      const tab = createBrowserTab(url, { select: true, onClose, onResponse });
+      return async (targetUrl) => {
+        if (tab.view.webContents.isDestroyed()) return;
+        await tab.view.webContents.loadURL(normalizeBrowserUrl(targetUrl));
+      };
+    },
     registerIpc,
     routeBlockedMainWindowNavigation,
   };

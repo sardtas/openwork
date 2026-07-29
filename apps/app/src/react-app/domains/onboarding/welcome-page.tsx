@@ -1,9 +1,10 @@
 /** @jsxImportSource react */
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ShareIcon, UserGroupIcon } from "@heroicons/react/24/solid";
 import { PaperGrainGradient } from "@openwork/ui/react";
 
 import { t } from "../../../i18n";
+import { xkwBrowserAuthStart } from "@/app/lib/desktop";
 import {
   Page,
   PageBackground,
@@ -67,53 +68,43 @@ const capabilities = [
 ];
 
 function ShowcasePanel() {
+  const browserHostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const browser = window.__OPENWORK_ELECTRON__?.browser;
+    const host = browserHostRef.current;
+    if (!browser || !host) return;
+
+    let frame = 0;
+    const syncBounds = () => {
+      const bounds = host.getBoundingClientRect();
+      void browser.show?.({
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+      });
+      frame = window.requestAnimationFrame(syncBounds);
+    };
+    void xkwBrowserAuthStart();
+    frame = window.requestAnimationFrame(syncBounds);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      void browser.hide?.();
+    };
+  }, []);
+
   return (
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="text-lg font-semibold tracking-[-0.01em] text-foreground">
-          Your computer,
-          <br />
-          but it works for you.
+          连接您的AI
         </h2>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {capabilities.map((cap) => (
-          <div
-            key={cap.title}
-            className="flex flex-col gap-2.5 rounded-xl border border-border p-3"
-          >
-            <BrandIcon className="size-4" slug={cap.slug} />
-            <div className="text-sm font-medium leading-tight text-foreground">
-              {cap.title}
-            </div>
-            <div className="text-xs leading-snug text-muted-foreground">
-              {cap.desc}
-            </div>
-          </div>
-        ))}
-        <div className="flex flex-col items-start gap-2.5 rounded-xl border border-border p-3">
-            <ShareIcon className="size-4 shrink-0 text-muted-foreground" />
-            <div className="flex flex-col gap-1.5">
-              <div className="text-sm font-medium text-foreground">
-              Shared extensions
-              </div>
-              <div className="text-xs leading-snug text-muted-foreground">
-              Share approved skills, MCPs, and plugins with your organization.
-              </div>
-            </div>
-          </div>
-        <div className="flex flex-col items-start gap-2.5 rounded-xl border border-border p-3">
-          <UserGroupIcon className="size-4 shrink-0 text-muted-foreground" />
-          <div className="flex flex-col gap-1.5">
-            <div className="text-sm font-medium text-foreground">
-              Provision your team
-            </div>
-            <div className="text-xs leading-snug text-muted-foreground">
-              Manage workspaces, models, and permissions.
-            </div>
-          </div>
-        </div>
+        <div ref={browserHostRef} className="col-span-2 h-[500px] overflow-hidden rounded-lg border" />
       </div>
     </div>
   );
@@ -172,6 +163,17 @@ export function WelcomePage({
   organizationServerUrl,
   onOrganizationServerSave,
 }: WelcomePageProps) {
+  const [xkwLoginHint, setXkwLoginHint] = useState<string | null>(null);
+
+  const handleGetStarted = async () => {
+    const { authenticated } = await xkwBrowserAuthStart();
+    if (authenticated) {
+      onGetStarted();
+      return;
+    }
+    setXkwLoginHint("请在右侧扫码登录");
+  };
+
   return (
     <Page className="min-h-screen">
       <PageBackground />
@@ -197,14 +199,14 @@ export function WelcomePage({
                       Get started
                     </h2>
                   </div>
-                  <OnboardingStep number="1" title="Pick a folder">
-                    Choose any folder on your machine to get started.
+                  <OnboardingStep number="1" title="扫码登录">
+                    在右侧扫码登录您的OA账号.
                   </OnboardingStep>
-                  <OnboardingStep number="2" title="Chat">
-                    Describe what you need. OpenWork handles the rest.
+                  <OnboardingStep number="2" title="选择一个文件夹作为工作目录">
+                    尽量选择空文件夹作为工作目录.
                   </OnboardingStep>
-                  <OnboardingStep number="3" title="Interact">
-                    Review results, approve actions, and iterate.
+                  <OnboardingStep number="3" title="开始对话">
+                    选择新建文件或打开一个对话窗口来开始.
                   </OnboardingStep>
                 </div>
 
@@ -213,46 +215,21 @@ export function WelcomePage({
                     type="button"
                     size="lg"
                     className="w-full"
-                    onClick={onGetStarted}
+                    onClick={() => void handleGetStarted()}
                     disabled={busy}
                   >
                     {busy
                       ? t("welcome.creating_workspace")
                       : (getStartedLabel || t("welcome.get_started"))}
                   </Button>
+                  {xkwLoginHint ? (
+                    <p className="text-center text-sm font-medium text-foreground">
+                      {xkwLoginHint}
+                    </p>
+                  ) : null}
                   <div className="flex flex-col gap-2">
                     <div className="text-xs font-medium text-muted-foreground">
-                      Joining a team?
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {onTeamSignIn ? (
-                        <button
-                          type="button"
-                          className="rounded-lg border bg-card px-4 py-3 text-left transition-colors hover:bg-accent/50"
-                          onClick={onTeamSignIn}
-                          data-testid="welcome-team-signin"
-                        >
-                          <div className="text-sm font-medium">
-                            {t("welcome.use_cloud")}
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {t("welcome.use_cloud_subtitle")}
-                          </div>
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="rounded-lg border bg-card px-4 py-3 text-left transition-colors hover:bg-accent/50"
-                        onClick={onJoinOrganization}
-                        data-testid="welcome-join-org"
-                      >
-                        <div className="text-sm font-medium">
-                          {t("welcome.join_org")}
-                        </div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {t("welcome.join_org_subtitle")}
-                        </div>
-                      </button>
+                       
                     </div>
                   </div>
                   <OrganizationServerAffordance
@@ -272,7 +249,7 @@ export function WelcomePage({
                           className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground outline-none focus:border-ring"
                           value={manualFolder ?? ""}
                           onChange={(event) => onManualFolderChange?.(event.target.value)}
-                          placeholder="/workspace/my-project"
+                          placeholder=""
                         />
                       </label>
                       <Button
@@ -281,7 +258,6 @@ export function WelcomePage({
                         onClick={onUseManualFolder}
                         disabled={busy || !manualFolder?.trim()}
                       >
-                        Use this folder
                       </Button>
                     </div>
                   ) : null}

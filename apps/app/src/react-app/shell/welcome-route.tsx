@@ -215,14 +215,16 @@ export function WelcomeRoute() {
           resolveWorkspaceListSelectedId(list) ||
           list.workspaces[list.workspaces.length - 1]?.id ||
           "";
-        let targetWorkspaceId = createdId;
-        let targetWorkspace = list.workspaces.find((workspace: WorkspaceInfo) => workspace.id === createdId) ?? null;
-        let targetSessionId: string | null = null;
-        if (createdId) {
-          await workspaceSetSelected(createdId).catch(() => undefined);
-          await workspaceSetRuntimeActive(createdId).catch(() => undefined);
-          writeActiveWorkspaceId(createdId);
+        const targetWorkspaceId = createdId;
+        const targetWorkspace = list.workspaces.find(
+          (workspace: WorkspaceInfo) => workspace.id === createdId,
+        ) ?? null;
+        if (!targetWorkspaceId) {
+          throw new Error("Failed to create workspace.");
         }
+        await workspaceSetSelected(targetWorkspaceId).catch(() => undefined);
+        await workspaceSetRuntimeActive(targetWorkspaceId).catch(() => undefined);
+        writeActiveWorkspaceId(targetWorkspaceId);
         if (targetWorkspace) {
           await ensureDesktopLocalOpenworkConnection({
             route: "session",
@@ -235,32 +237,33 @@ export function WelcomeRoute() {
             sessionToken = fresh.resolvedToken;
           }
         }
-        if (targetWorkspaceId && sessionBaseUrl && sessionToken) {
-          try {
-            const workspacePath = targetWorkspace?.path?.trim() || folder;
-            const session = unwrap(await createClient(
-              `${(buildOpenworkWorkspaceBaseUrl(sessionBaseUrl, targetWorkspaceId) ?? sessionBaseUrl).replace(/\/+$/, "")}/opencode`,
-              workspacePath || undefined,
-              { token: sessionToken, mode: "openwork" },
-            ).session.create({ directory: workspacePath || undefined }));
-            targetSessionId = session.id;
-            captureAnalyticsEvent("task_created", { source: "onboarding", workspace_type: "local" });
-          } catch {
-            // Best-effort first task creation.
-          }
+        if (!sessionBaseUrl || !sessionToken) {
+          throw new Error("OpenWork session service is unavailable.");
         }
-        if (targetWorkspaceId) {
-          writeActiveWorkspaceId(targetWorkspaceId);
-          if (projectLabel) {
-            writeWorkspaceProjectDimension(targetWorkspaceId, {
-              label: projectLabel,
-            });
-          }
-          if (targetSessionId) writeLastSessionFor(targetWorkspaceId, targetSessionId);
+        const workspacePath = targetWorkspace?.path?.trim() || folder;
+        const session = unwrap(await createClient(
+          `${(buildOpenworkWorkspaceBaseUrl(sessionBaseUrl, targetWorkspaceId) ?? sessionBaseUrl).replace(/\/+$/, "")}/opencode`,
+          workspacePath || undefined,
+          { token: sessionToken, mode: "openwork" },
+        ).session.create({ directory: workspacePath || undefined }));
+        const targetSessionId = session.id;
+        captureAnalyticsEvent("task_created", { source: "onboarding", workspace_type: "local" });
+        writeActiveWorkspaceId(targetWorkspaceId);
+        if (projectLabel) {
+          writeWorkspaceProjectDimension(targetWorkspaceId, {
+            label: projectLabel,
+          });
         }
+        writeLastSessionFor(targetWorkspaceId, targetSessionId);
         dispatch({ type: "close" });
-        // Show the provider selection step before navigating to the session.
-        dispatch({ type: "provider-step", workspaceId: targetWorkspaceId, sessionId: targetSessionId });
+        markOnboardingComplete();
+        navigate(
+          targetWorkspaceId
+            ? workspaceSessionRoute(targetWorkspaceId, targetSessionId)
+            : "/session",
+          { replace: true },
+        );
+        if (targetSessionId) focusPromptSoon();
 
       } catch (error) {
         dispatch({
@@ -271,7 +274,7 @@ export function WelcomeRoute() {
         dispatch({ type: "create:finish" });
       }
     },
-    [],
+    [markOnboardingComplete, navigate],
   );
 
   const handleCreateRemote = useCallback(
