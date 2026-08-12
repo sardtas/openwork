@@ -2524,13 +2524,15 @@ if (!app.requestSingleInstanceLock()) {
     await uiControlServer.start().catch((error) => {
       console.warn("[ui-control] failed to start", error);
     });
+    // Create and show the renderer before starting the local runtime. The
+    // renderer displays the boot state while OpenWork Server and OpenCode
+    // start in the background, instead of leaving a hidden blank window.
+    queueDeepLinks(forwardedDeepLinks(process.argv));
+    const win = await createMainWindow();
     runtimeBootstrapPromise = bootRuntimeForSelectedWorkspace().catch((error) => ({
       ok: false,
       error: error instanceof Error ? error.message : String(error),
     }));
-
-    queueDeepLinks(forwardedDeepLinks(process.argv));
-    const win = await createMainWindow();
     xkwBrowserAuth = createXkwBrowserAuth({
       hasApiKey: hasXkwApiKey,
       openLogin: (url, onClose, onResponse) => browserPanel.openUserUrl(url, onClose, onResponse),
