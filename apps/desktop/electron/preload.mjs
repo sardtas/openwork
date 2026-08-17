@@ -5,6 +5,7 @@ const NATIVE_MENU_OPEN_SETTINGS_EVENT = "openwork:native-menu:open-settings";
 const NATIVE_MENU_TOGGLE_SIDEBAR_EVENT = "openwork:native-menu:toggle-sidebar";
 const NATIVE_MENU_CHECK_UPDATES_EVENT = "openwork:native-menu:check-updates";
 const NATIVE_MENU_ZOOM_EVENT = "openwork:native-menu:zoom";
+const ESP_AUTH_CHANGED_EVENT = "openwork:esp-auth-changed";
 
 function normalizePlatform(value) {
   if (value === "darwin" || value === "linux") return value;
@@ -68,6 +69,13 @@ contextBridge.exposeInMainWorld("__OPENWORK_ELECTRON__", {
     },
     relaunch() {
       return ipcRenderer.invoke("openwork:shell:relaunch");
+    },
+  },
+  espAuth: {
+    onChanged(callback) {
+      const handler = () => callback();
+      ipcRenderer.on(ESP_AUTH_CHANGED_EVENT, handler);
+      return () => ipcRenderer.removeListener(ESP_AUTH_CHANGED_EVENT, handler);
     },
   },
   system: {

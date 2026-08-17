@@ -23,7 +23,8 @@ import {
   clearCloudInventoryCache,
   prefetchCloudInventory,
 } from "../domains/connections/cloud-inventory-cache";
-import { ForcedSigninPage } from "../domains/cloud/forced-signin-page";
+import { EspSigninGate } from "../domains/auth/esp-signin-gate";
+import { EspSigninPage } from "../domains/auth/esp-signin-page";
 import { EnterpriseActivationGate } from "../domains/cloud/enterprise-activation-gate";
 import { OrgOnboardingPage } from "../domains/cloud/org-onboarding-page";
 import { NewProvidersListener } from "./new-providers-listener";
@@ -66,8 +67,8 @@ const subscribeToDenBootstrap = (onStoreChange: () => void) => {
  *
  * When the desktop bootstrap config has `requireSignin: true` (persisted by
  * the Tauri shell via `desktop-bootstrap.json`), the UI is held at `/signin`
- * until the user authenticates with Den. When sign-in is NOT required, we
- * never let users land on `/signin` — redirect them to `/session` instead.
+ * until the user authenticates with Den. The ESP gate owns `/signin`, so this
+ * gate must not redirect that route when Den sign-in is not required.
  *
  * While we're still checking the Den session AND sign-in is required, we
  * render nothing so the transcript/settings never flash behind the gate.
@@ -105,9 +106,7 @@ function DenSigninGate({ children }: DenSigninGateProps) {
       } else if (denAuth.isSignedIn && onSignin) {
         navigate(signedInRoute(readDenSettings().activeOrgId), { replace: true });
       }
-    } else if (onSignin) {
-      navigate("/session", { replace: true });
-    } else if (!denAuth.isSignedIn && hasPreparedBootstrap && !onOnboarding) {
+    } else if (!denAuth.isSignedIn && hasPreparedBootstrap && !onOnboarding && !onSignin) {
       navigate("/onboarding", { replace: true });
     }
 
@@ -354,13 +353,14 @@ export function AppRoot() {
           <BrandThemeControlActions />
           <CloudWorkspaceStatusProvider>
           <EnterpriseActivationGate>
+          <EspSigninGate>
           <DenSigninGate>
             <Routes>
               <Route
                 path="/signin"
                 element={
                   <DevProfiler id="SigninRoute">
-                    <ForcedSigninPage developerMode={false} />
+                    <EspSigninPage />
                   </DevProfiler>
                 }
               />
@@ -459,6 +459,7 @@ export function AppRoot() {
               <Route path="*" element={<Navigate to="/session" replace />} />
             </Routes>
           </DenSigninGate>
+          </EspSigninGate>
           <LoadingOverlay />
           </EnterpriseActivationGate>
           <CloudWorkspaceOverlay />

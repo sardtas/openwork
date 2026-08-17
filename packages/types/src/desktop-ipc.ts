@@ -408,6 +408,17 @@ export type DesktopCommandMap = {
   runtimeStatus: { args: []; result: unknown };
   engineStop: { args: []; result: EngineInfo };
   engineRestart: { args: [options?: Record<string, unknown>]; result: EngineInfo };
+  espAuthStart: { args: []; result: { status: "authorizing"; authorizationUrl: string } };
+  espAuthStatus: {
+    args: [];
+    result: {
+      status: "signed_out" | "authorizing" | "signed_in" | "error";
+      userId: string | null;
+      expiresAt: number | null;
+      error?: string | null;
+    };
+  };
+  espAuthLogout: { args: []; result: { ok: true } };
   engineInfo: { args: []; result: EngineInfo };
   engineDoctor: { args: [projectDir?: string]; result: EngineDoctorResult };
   engineInstall: { args: []; result: unknown };

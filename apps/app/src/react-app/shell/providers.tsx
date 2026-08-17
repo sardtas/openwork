@@ -7,6 +7,7 @@ import { isWebDeployment } from "@/app/lib/openwork-deployment";
 import { hydrateOpenworkServerSettingsFromEnv } from "@/app/lib/openwork-server";
 import { isDesktopRuntime } from "@/app/utils";
 import { ConnectLinkProvider } from "@/react-app/domains/cloud/connect-link-provider";
+import { EspAuthProvider } from "@/react-app/domains/auth/esp-auth-provider";
 import { DenAuthProvider } from "@/react-app/domains/cloud/den-auth-provider";
 import { AutomationRunnerBridge } from "@/react-app/domains/automations/automation-runner-bridge";
 import { BrandThemeProvider } from "@/react-app/domains/cloud/brand-theme";
@@ -93,9 +94,11 @@ export function AppProviders({ children }: AppProvidersProps) {
     <BootStateProvider>
       <ServerProvider defaultUrl={defaultUrl}>
         <ArchitectureMismatchGate>
-          <DenAuthProvider>
-            <EnterpriseAwareAppProviders>{children}</EnterpriseAwareAppProviders>
-          </DenAuthProvider>
+          <EspAuthProvider>
+            <DenAuthProvider>
+              <EnterpriseAwareAppProviders>{children}</EnterpriseAwareAppProviders>
+            </DenAuthProvider>
+          </EspAuthProvider>
         </ArchitectureMismatchGate>
       </ServerProvider>
     </BootStateProvider>

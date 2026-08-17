@@ -73,6 +73,10 @@ import {
 } from "./brand-icon-windows.mjs";
 import { resetMacDockIcon } from "./brand-icon-darwin.mjs";
 import { createDesktopVaultKeyProvider } from "./secure-vault-key.mjs";
+import { createEspAuthCallbackServer } from "./esp-auth-callback.mjs";
+import { createEspAuthClient } from "./esp-auth-client.mjs";
+import { createEspAuthManager } from "./esp-auth-manager.mjs";
+import { createEspSessionStore } from "./esp-session-store.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, "../../..");
@@ -96,6 +100,7 @@ const {
 } = require("electron");
 const pty = require(["node", "pty"].join("-"));
 const NATIVE_DEEP_LINK_EVENT = "openwork:deep-link-native";
+const ESP_AUTH_CHANGED_EVENT = "openwork:esp-auth-changed";
 const isDevMode = process.env.OPENWORK_DEV_MODE === "1";
 const DESKTOP_DISTRIBUTION = resolveDesktopDistribution({
   isPackaged: app.isPackaged,
@@ -1193,6 +1198,21 @@ const runtimeManager = createRuntimeManager({
     loadSafeStorage: () => require("electron").safeStorage,
   }),
 });
+const espAuthCallbackServer = createEspAuthCallbackServer();
+const espAuthSessionStore = createEspSessionStore({
+  filePath: path.join(app.getPath("userData"), "esp-session.bin"),
+  loadSafeStorage: () => require("electron").safeStorage,
+});
+const espAuthManager = createEspAuthManager({
+  callbackServer: espAuthCallbackServer,
+  authClient: createEspAuthClient(),
+  sessionStore: espAuthSessionStore,
+});
+espAuthManager.setOnChanged(() => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(ESP_AUTH_CHANGED_EVENT);
+  }
+});
 const initialRunnerBootstrap = workspaceStore.readDesktopBootstrapConfigSync();
 const legacyRunnerBaseUrls = [
   initialRunnerBootstrap.apiBaseUrl,
@@ -1712,6 +1732,12 @@ const desktopCommandHandlers = {
   },
   "engineRestart": async (event, ...args) => {
       return runtimeManager.engineRestart(args[0] ?? {});
+  },
+  "espAuthStart": async () => espAuthManager.start(),
+  "espAuthStatus": async () => espAuthManager.status(),
+  "espAuthLogout": async () => {
+      await espAuthManager.logout();
+      return { ok: true };
   },
   "engineInfo": async (event, ...args) => {
       return runtimeManager.engineInfo();
@@ -2569,7 +2595,11 @@ or use: pnpm dev:worktree`);
     if (runtimeDisposeInProgress) return;
     showShutdownScreen();
     desktopAutomationRunner.stop();
-    void Promise.all([disposeRuntimeBeforeQuit(), uiControlServer.stop()]).finally(() => app.quit());
+    void Promise.all([
+      disposeRuntimeBeforeQuit(),
+      uiControlServer.stop(),
+      espAuthCallbackServer.stop(),
+    ]).finally(() => app.quit());
   });
 
   app.on("second-instance", async (_event, argv) => {

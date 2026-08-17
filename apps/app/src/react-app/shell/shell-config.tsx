@@ -42,7 +42,7 @@ export const DEFAULT_SHELL_CONFIG: ShellConfig = {
   sidebar: true,
   docsButton: true,
   feedbackButton: true,
-  cloudSignin: true,
+  cloudSignin: false,
   welcomePage: true,
   starterCards: true,
   modelPicker: true,

@@ -87,6 +87,9 @@ declare global {
         openExternal?: (url: string) => Promise<{ ok: boolean; error?: string } | void>;
         relaunch?: () => Promise<void>;
       };
+      espAuth?: {
+        onChanged?: (callback: () => void) => () => void;
+      };
       system?: {
         getArchitectureInfo?: () => Promise<{
           appArch: string;
@@ -482,6 +485,10 @@ export async function relaunchDesktopApp(): Promise<void> {
   await window.__OPENWORK_ELECTRON__?.shell?.relaunch?.();
 }
 
+export function subscribeEspAuthChanged(handler: () => void): () => void {
+  return window.__OPENWORK_ELECTRON__?.espAuth?.onChanged?.(handler) ?? (() => {});
+}
+
 export async function getDesktopHomeDir(): Promise<string> {
   return invokeElectronHelper("__homeDir");
 }
@@ -556,6 +563,9 @@ const {
   opencodeCommandDelete,
   engineStop,
   engineRestart,
+  espAuthStart,
+  espAuthStatus,
+  espAuthLogout,
   appBuildInfo,
   getDesktopBootstrapConfig,
   debugDesktopBootstrapConfig,
@@ -611,6 +621,9 @@ export {
   opencodeCommandDelete,
   engineStop,
   engineRestart,
+  espAuthStart,
+  espAuthStatus,
+  espAuthLogout,
   appBuildInfo,
   getDesktopBootstrapConfig,
   debugDesktopBootstrapConfig,
