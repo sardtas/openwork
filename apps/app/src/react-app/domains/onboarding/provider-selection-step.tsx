@@ -30,9 +30,9 @@ export function ProviderSelectionStep({
 
       <div className="relative z-10 mx-6 w-full max-w-md rounded-3xl border border-border bg-background px-8 py-10">
         <PageHeader className="mb-8 text-center">
-          <PageTitle>Power your first task</PageTitle>
+          <PageTitle>为你的第一个任务选择模型</PageTitle>
           <PageDescription>
-            Connect a model, then try a real task in chat so you can see OpenWork work.
+            连接模型后，在聊天中尝试一个真实任务，看看 OpenWork 如何工作。
           </PageDescription>
         </PageHeader>
 
@@ -46,10 +46,10 @@ export function ProviderSelectionStep({
               <SparklesIcon className="mt-0.5 size-5 shrink-0 text-blue-10" />
               <div>
                 <div className="text-sm font-medium text-foreground">
-                  Use OpenWork Models
+                  使用 OpenWork Models
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
-                  Pay through OpenWork Cloud and skip API key setup.
+                  通过 OpenWork Cloud 使用模型，无需配置 API Key。
                 </div>
               </div>
             </button>
@@ -63,10 +63,10 @@ export function ProviderSelectionStep({
             <KeyRoundIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
             <div>
               <div className="text-sm font-medium text-foreground">
-                Bring your own API key
+                使用自己的 API Key
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Connect OpenAI, Anthropic, Google, or another provider, then run your first task.
+                连接 OpenAI、Anthropic、Google 或其他提供商，然后运行第一个任务。
               </div>
             </div>
           </button>
@@ -74,7 +74,7 @@ export function ProviderSelectionStep({
           <div className="pt-1 text-center">
             <Button variant="ghost" size="sm" onClick={onSkip}>
               <SkipForwardIcon className="mr-1.5 size-3.5" />
-              Skip and use the free model
+              跳过并使用免费模型
             </Button>
           </div>
         </div>

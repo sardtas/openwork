@@ -7,6 +7,7 @@ import type { ProviderListResponse } from "@opencode-ai/sdk/v2/client";
 
 export const PROVIDER_LIST_CACHE_MS = 5 * 60 * 1000;
 const PROVIDER_LIST_QUERY_ROOT = ["opencode-provider-list"] as const;
+const XKW_PROVIDER_ID = "xkw";
 
 export type ConnectedProviderSnapshot = Array<{
   id: string;
@@ -52,11 +53,18 @@ export async function fetchProviderList(input: {
   baseUrl?: string | null;
   directory?: string | null;
 }): Promise<ProviderListResponse> {
-  const value = unwrap(
+  const raw = unwrap(
     await input.client.provider.list({
       directory: input.directory?.trim() || undefined,
     }),
   );
+  const value: ProviderListResponse = {
+    all: raw.all.filter((provider) => provider.id === XKW_PROVIDER_ID),
+    connected: raw.connected.filter((id) => id === XKW_PROVIDER_ID),
+    default: Object.fromEntries(
+      Object.entries(raw.default).filter(([id]) => id === XKW_PROVIDER_ID),
+    ),
+  };
   recordConnectedProviderSnapshot(input, value);
   return value;
 }

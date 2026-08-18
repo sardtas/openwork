@@ -307,7 +307,7 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
 
     for (const provider of options.providers()) {
       const id = provider.id?.trim();
-      if (!id) continue;
+      if (id !== "xkw") continue;
       if (
         !isProviderAllowedByDesktopPolicy({
           providerId: id,
@@ -321,25 +321,6 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
         id,
         name: provider.name?.trim() || id,
         env: Array.isArray(provider.env) ? provider.env : [],
-      });
-    }
-
-    for (const provider of state.cloudOrgProviders) {
-      const id = getCloudManagedProviderId(provider);
-      if (!id || merged.has(id)) continue;
-      if (
-        !isProviderAllowedByDesktopPolicy({
-          providerId: id,
-          restrictToCloud,
-          checkRestriction: options.checkDesktopAppRestriction,
-        })
-      ) {
-        continue;
-      }
-      merged.set(id, {
-        id,
-        name: provider.name.trim() || id,
-        env: getCloudProviderEnv(provider.providerConfig),
       });
     }
 
@@ -1255,7 +1236,7 @@ export function createProviderAuthStore(options: CreateProviderAuthStoreOptions)
   ) => {
     const restrictToCloud = options.checkDesktopAppRestriction({ restriction: "allowCustomProviders" });
     const merged = Object.fromEntries(
-      Object.entries(methods ?? {}).map(([id, providerMethods]) => [
+      Object.entries(methods ?? {}).filter(([id]) => id === "xkw").map(([id, providerMethods]) => [
         id,
         (providerMethods ?? []).map((method, methodIndex) => ({
           ...method,

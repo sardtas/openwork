@@ -23,7 +23,6 @@ type WelcomePageProps = {
   onManualFolderChange?: (value: string) => void;
   onUseManualFolder?: () => void;
   showManualFolder?: boolean;
-  onTeamSignIn?: () => void;
   onJoinOrganization: () => void;
   organizationServerBusy: boolean;
   organizationServerError: string | null;
@@ -40,7 +39,6 @@ export function WelcomePage({
   onManualFolderChange,
   onUseManualFolder,
   showManualFolder,
-  onTeamSignIn,
   onJoinOrganization,
   organizationServerBusy,
   organizationServerError,
@@ -107,23 +105,9 @@ export function WelcomePage({
               </div>
 
               <div className="mt-11 flex flex-col gap-3">
-                {onTeamSignIn ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-12 w-full text-[15px] font-semibold"
-                    onClick={onTeamSignIn}
-                    disabled={busy}
-                    data-testid="welcome-team-signin"
-                  >
-                    {t("welcome.sign_in_cloud")}
-                  </Button>
-                ) : null}
-
                 <Button
                   type="button"
                   size="lg"
-                  variant={onTeamSignIn ? "outline" : "default"}
                   className="h-12 w-full text-[15px] font-medium"
                   onClick={onGetStarted}
                   disabled={busy}
@@ -131,7 +115,7 @@ export function WelcomePage({
                 >
                   {busy
                     ? t("welcome.creating_workspace")
-                    : (getStartedLabel || t("welcome.use_without_cloud"))}
+                    : (getStartedLabel || "选择工作目录")}
                 </Button>
 
                 <div className="pt-2">

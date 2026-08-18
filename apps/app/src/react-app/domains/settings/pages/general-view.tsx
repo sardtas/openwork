@@ -33,18 +33,18 @@ type SettingsCardDefinition = { tab: SettingsTab; icon: typeof Sparkles } & (
 );
 
 const workspaceCards: SettingsCardDefinition[] = [
-  { tab: "preferences", icon: Cog, title: "Preferences", desc: "Default model, reasoning, and compaction." },
-  { tab: "permissions", icon: FolderLock, title: "Permissions", desc: "Authorized folders and file access." },
-  { tab: "advanced", icon: Wrench, title: "Advanced", desc: "Runtime, engine, and developer options." },
+  { tab: "preferences", icon: Cog, title: "偏好设置", desc: "默认模型、推理和上下文压缩。" },
+  { tab: "permissions", icon: FolderLock, title: "权限", desc: "已授权文件夹和文件访问。" },
+  { tab: "advanced", icon: Wrench, title: "高级", desc: "运行时、引擎和开发者选项。" },
 ];
 
 const globalCards: SettingsCardDefinition[] = [
-  { tab: "ai", icon: Sparkles, title: "AI Providers", desc: "Connect services that provide AI models." },
-  { tab: "cloud-account", icon: Cloud, title: "Cloud", desc: "OpenWork Cloud account and organization." },
-  { tab: "appearance", icon: Paintbrush, title: "Appearance", desc: "Theme, font size, and display." },
-  { tab: "environment", icon: Terminal, title: "Environment", desc: "Environment variables and paths." },
-  { tab: "updates", icon: RefreshCcw, title: "Updates", desc: "App version and update channel." },
-  { tab: "recovery", icon: ShieldCheck, title: "Recovery", desc: "Reset onboarding and clear data." },
+  { tab: "ai", icon: Sparkles, title: "AI 提供商", desc: "连接提供 AI 模型的服务。" },
+  { tab: "cloud-account", icon: Cloud, title: "Cloud", desc: "OpenWork Cloud 账号和组织。" },
+  { tab: "appearance", icon: Paintbrush, title: "外观", desc: "主题、字号和显示。" },
+  { tab: "environment", icon: Terminal, title: "环境", desc: "环境变量和路径。" },
+  { tab: "updates", icon: RefreshCcw, title: "更新", desc: "应用版本和更新通道。" },
+  { tab: "recovery", icon: ShieldCheck, title: "恢复", desc: "重置引导和清除数据。" },
 ];
 
 function cardTitle(card: SettingsCardDefinition) {
@@ -85,7 +85,7 @@ export function GeneralSettingsView(props: GeneralSettingsViewProps) {
       {/* Workspace settings */}
       <div className="space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-dls-secondary">
-          Workspace
+          工作区
         </div>
         <div className="grid grid-cols-2 gap-2">
           {workspaceCards.map((card) => (
@@ -103,7 +103,7 @@ export function GeneralSettingsView(props: GeneralSettingsViewProps) {
       {/* Global settings */}
       <div className="space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-dls-secondary">
-          Global
+          全局
         </div>
         <div className="grid grid-cols-2 gap-2">
           {globalCards.map((card) => (
@@ -121,7 +121,7 @@ export function GeneralSettingsView(props: GeneralSettingsViewProps) {
       {/* Feedback */}
       <div className="space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-dls-secondary">
-          Help
+          帮助
         </div>
         <div className="rounded-2xl border border-dls-border bg-dls-surface p-4">
           <div className="space-y-3">

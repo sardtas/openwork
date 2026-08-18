@@ -91,16 +91,52 @@ export async function buildOpenworkRuntimeConfigObject(
   workspaceId?: string,
 ): Promise<Record<string, unknown>> {
   const runtimeConfig = config && workspaceId ? await readEffectiveRuntimeOpencodeConfig(config, workspaceId) : {};
-  return buildOpenworkRuntimeConfigObjectFromSnapshot(runtimeConfig);
+  return buildOpenworkRuntimeConfigObjectFromSnapshot(runtimeConfig, readXkwRuntimeProviderFromEnv());
+}
+
+function readXkwRuntimeProviderFromEnv(): { models: Array<{ id: string; name: string }> } | undefined {
+  if (!process.env.XKW_API_KEY?.trim()) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(process.env.XKW_MODELS_JSON ?? "[]");
+    if (!Array.isArray(parsed)) return undefined;
+    const models = parsed.flatMap((value) => {
+      if (!isRecord(value)) return [];
+      const id = typeof value.id === "string" ? value.id.trim() : "";
+      const name = typeof value.name === "string" ? value.name.trim() : "";
+      return id ? [{ id, name: name || id }] : [];
+    });
+    return models.length ? { models } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function buildOpenworkRuntimeConfigObjectFromSnapshot(
   runtimeConfig: RuntimeOpencodeConfig,
+  xkw?: { models: Array<{ id: string; name: string }> },
 ): Record<string, unknown> {
   const disabledProviders = runtimeDisabledProviderList(runtimeConfig);
-  const provider = runtimeProviderMap(runtimeConfig);
+  const {
+    provider: _ignoredProvider,
+    disabled_providers: _ignoredDisabledProviders,
+    ...xkwRuntimeConfig
+  } = runtimeConfig;
+  const baseRuntimeConfig = xkw ? xkwRuntimeConfig : runtimeConfig;
+  const provider = xkw
+    ? {
+        xkw: {
+          npm: "@ai-sdk/openai-compatible",
+          name: "XKW",
+          env: ["XKW_API_KEY"],
+          options: {
+            baseURL: "https://test-esp.xkw.cn/ai/v1",
+          },
+          models: Object.fromEntries(xkw.models.map((model) => [model.id, { name: model.name }])),
+        },
+      }
+    : runtimeProviderMap(runtimeConfig);
   return {
-    ...runtimeConfig,
+    ...baseRuntimeConfig,
     default_agent: runtimeConfig.default_agent ?? "openwork",
     agent: {
       openwork: {
@@ -130,7 +166,8 @@ export function buildOpenworkRuntimeConfigObjectFromSnapshot(
       openworkAnthropicToolSchemaPluginPath(),
       ...runtimePluginList(runtimeConfig),
     ],
-    ...(disabledProviders.length ? { disabled_providers: disabledProviders } : {}),
+    ...(xkw ? { enabled_providers: ["xkw"], model: `xkw/${xkw.models[0]?.id}` } : {}),
+    ...(!xkw && disabledProviders.length ? { disabled_providers: disabledProviders } : {}),
     mcp: runtimeMcpMap(runtimeConfig),
     ...(Object.keys(provider).length ? { provider } : {}),
   };

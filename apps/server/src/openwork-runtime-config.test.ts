@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import {
   buildOpenworkRuntimeConfig,
+  buildOpenworkRuntimeConfigObjectFromSnapshot,
   keepOpenworkRuntimeConfigFileFresh,
   openworkRuntimeConfigFilePath,
   writeOpenworkRuntimeConfigFile,
@@ -55,6 +56,31 @@ async function readConfigFile(config: ServerConfig): Promise<Record<string, unkn
 }
 
 describe("openwork runtime config file", () => {
+  test("projects only the XKW OpenAI-compatible provider", () => {
+    const projected = buildOpenworkRuntimeConfigObjectFromSnapshot({
+      disabled_providers: ["xkw", "openai"],
+      provider: { openai: { models: { legacy: { name: "Legacy" } } } },
+    }, {
+      models: [{ id: "xkw-chat", name: "xkw-chat" }],
+    });
+    expect(projected).toMatchObject({
+      enabled_providers: ["xkw"],
+      model: "xkw/xkw-chat",
+      provider: {
+        xkw: {
+          npm: "@ai-sdk/openai-compatible",
+          name: "XKW",
+          options: {
+            baseURL: "https://test-esp.xkw.cn/ai/v1",
+          },
+          env: ["XKW_API_KEY"],
+          models: { "xkw-chat": { name: "xkw-chat" } },
+        },
+      },
+    });
+    expect(projected).not.toHaveProperty("disabled_providers");
+  });
+
   test("writes runtime-DB MCPs and openwork defaults into the file", async () => {
     const { config } = await setup();
     await writeRuntimeOpencodeConfig(config, "ws_1", (current) => ({

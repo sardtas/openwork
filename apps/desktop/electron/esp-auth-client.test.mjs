@@ -80,6 +80,29 @@ describe("ESP token client", () => {
     );
   });
 
+  it("loads the XKW model catalog with the user bearer token", async () => {
+    const requests = [];
+    const client = createEspAuthClient({
+      fetch: async (url, init) => {
+        requests.push({ url: String(url), init });
+        return response({
+          object: "list",
+          data: [
+            { id: "xkw-chat", object: "model", owned_by: "xkw" },
+            { id: "xkw-reasoner", object: "model", owned_by: "xkw" },
+          ],
+        });
+      },
+    });
+
+    assert.deepEqual(await client.listModels({ accessToken: "user-access-token" }), [
+      { id: "xkw-chat", name: "xkw-chat" },
+      { id: "xkw-reasoner", name: "xkw-reasoner" },
+    ]);
+    assert.equal(requests[0].url, "https://test-esp.xkw.cn/ai/v1/models");
+    assert.equal(requests[0].init.headers.Authorization, "Bearer user-access-token");
+  });
+
   it("rejects malformed successful token payloads", async () => {
     for (const payload of [
       {},

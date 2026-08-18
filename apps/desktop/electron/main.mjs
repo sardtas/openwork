@@ -1208,10 +1208,28 @@ const espAuthManager = createEspAuthManager({
   authClient: createEspAuthClient(),
   sessionStore: espAuthSessionStore,
 });
+async function syncXkwRuntimeProvider() {
+  try {
+    const provider = await espAuthManager.runtimeProvider();
+    process.env.XKW_API_KEY = provider.accessToken;
+    process.env.XKW_MODELS_JSON = JSON.stringify(provider.models);
+    return true;
+  } catch {
+    delete process.env.XKW_API_KEY;
+    delete process.env.XKW_MODELS_JSON;
+    return false;
+  }
+}
 espAuthManager.setOnChanged(() => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(ESP_AUTH_CHANGED_EVENT);
   }
+  void syncXkwRuntimeProvider().then(async () => {
+    const runtime = await runtimeManager.openworkServerInfo();
+    if (runtime.running) await runtimeManager.openworkServerRestart();
+  }).catch((error) => {
+    console.warn("[xkw-provider] failed to refresh runtime", error);
+  });
 });
 const initialRunnerBootstrap = workspaceStore.readDesktopBootstrapConfigSync();
 const legacyRunnerBaseUrls = [
@@ -1297,6 +1315,7 @@ async function bootRuntimeForSelectedWorkspace() {
   if (typeof process.env.OPENWORK_EVAL_FATAL_DESKTOP_BOOTSTRAP_FAILURE === "string") {
     throw new Error(process.env.OPENWORK_EVAL_FATAL_DESKTOP_BOOTSTRAP_FAILURE);
   }
+  await syncXkwRuntimeProvider();
   const list = await workspaceStore.readWorkspaceState();
   const selectedId = list.selectedId || list.activeId || list.workspaces[0]?.id || "";
   const workspace = selectedId
@@ -1733,9 +1752,9 @@ const desktopCommandHandlers = {
   "engineRestart": async (event, ...args) => {
       return runtimeManager.engineRestart(args[0] ?? {});
   },
-  "espAuthStart": async () => espAuthManager.start(),
-  "espAuthStatus": async () => espAuthManager.status(),
-  "espAuthLogout": async () => {
+  "espAuthStart": async (event, ...args) => espAuthManager.start(),
+  "espAuthStatus": async (event, ...args) => espAuthManager.status(),
+  "espAuthLogout": async (event, ...args) => {
       await espAuthManager.logout();
       return { ok: true };
   },

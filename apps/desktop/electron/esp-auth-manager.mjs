@@ -107,6 +107,15 @@ export function createEspAuthManager({
     });
   }
 
+  async function runtimeProvider() {
+    await status();
+    if (!currentSession) throw new Error("ESP authentication is required.");
+    return {
+      accessToken: currentSession.accessToken,
+      models: await authClient.listModels({ accessToken: currentSession.accessToken }),
+    };
+  }
+
   async function logout() {
     pending = null;
     currentSession = null;
@@ -120,5 +129,5 @@ export function createEspAuthManager({
     onChanged = handler;
   }
 
-  return { start, status, logout, setOnChanged };
+  return { start, status, runtimeProvider, logout, setOnChanged };
 }

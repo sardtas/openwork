@@ -16,24 +16,15 @@ import { isDesktopRuntime } from "../../app/utils";
 import { canCreateWorkspaces } from "../../app/lib/workspace-creation-policy";
 import { createClient, unwrap } from "../../app/lib/opencode";
 import { useLocal } from "../kernel/local-provider";
-import { usePlatform } from "../kernel/platform";
 import { WelcomePage } from "../domains/onboarding/welcome-page";
-import { ProviderSelectionStep } from "../domains/onboarding/provider-selection-step";
-import { AttributionStep, type AttributionSource } from "../domains/onboarding/attribution-step";
 import { CreateWorkspaceModal } from "../domains/workspace/create-workspace-modal";
 import type { CreateWorkspaceOptions } from "../domains/workspace/types";
-import {
-  getOpenWorkModelsActionUrl,
-  hideOpenWorkModelsPromo,
-  useOpenWorkModelsPromoEligibility,
-  markOpenWorkModelsStartupPromoShown,
-} from "../domains/cloud/openwork-models-promo";
 import { useDenAuth } from "../domains/cloud/den-auth-provider";
 import { JoinOrganizationDialog } from "../domains/cloud/join-organization-dialog";
 import { resolveOpenworkConnection } from "./openwork-connection";
 import { captureAnalyticsEvent } from "../../app/lib/analytics";
 import { buildOpenworkWorkspaceBaseUrl, createOpenworkServerClient } from "../../app/lib/openwork-server";
-import { buildDenAuthUrl, clearDenSession, DEFAULT_DEN_BASE_URL, readDenSettings } from "../../app/lib/den";
+import { clearDenSession, readDenSettings } from "../../app/lib/den";
 import { denSettingsChangedEvent } from "../../app/lib/den-session-events";
 import { writeActiveWorkspaceId, writeLastSessionFor, writeWorkspaceProjectDimension } from "./session-memory";
 import { workspaceSessionRoute } from "./workspace-routes";
@@ -69,11 +60,6 @@ type WelcomeState = {
   createError: string | null;
   remoteBusy: boolean;
   remoteError: string | null;
-  providerStep: boolean;
-  attributionStep: boolean;
-  pendingRoute: string | null;
-  pendingWorkspaceId: string | null;
-  pendingSessionId: string | null;
 };
 
 type WelcomeAction =
@@ -84,9 +70,7 @@ type WelcomeAction =
   | { type: "create:finish" }
   | { type: "remote:start" }
   | { type: "remote:error"; error: string }
-  | { type: "remote:finish" }
-  | { type: "provider-step"; workspaceId: string; sessionId: string | null }
-  | { type: "attribution-step"; route: string };
+  | { type: "remote:finish" };
 
 const initialWelcomeState: WelcomeState = {
   modalOpen: false,
@@ -94,11 +78,6 @@ const initialWelcomeState: WelcomeState = {
   createError: null,
   remoteBusy: false,
   remoteError: null,
-  providerStep: false,
-  attributionStep: false,
-  pendingRoute: null,
-  pendingWorkspaceId: null,
-  pendingSessionId: null,
 };
 
 function welcomeReducer(state: WelcomeState, action: WelcomeAction): WelcomeState {
@@ -119,10 +98,7 @@ function welcomeReducer(state: WelcomeState, action: WelcomeAction): WelcomeStat
       return { ...state, remoteError: action.error };
     case "remote:finish":
       return { ...state, remoteBusy: false };
-    case "provider-step":
-      return { ...state, providerStep: true, pendingWorkspaceId: action.workspaceId, pendingSessionId: action.sessionId };
-    case "attribution-step":
-      return { ...state, providerStep: false, attributionStep: true, pendingRoute: action.route };
+
   }
 }
 
@@ -131,13 +107,12 @@ function welcomeReducer(state: WelcomeState, action: WelcomeAction): WelcomeStat
  * the user has no workspaces and has not completed onboarding.
  *
  * Clicking "Get started" opens the CreateWorkspaceModal. Once a
- * workspace is created, provider and attribution onboarding runs before
- * hasCompletedOnboarding is set and the user is redirected to /session.
+ * workspace is created, the XKW provider is already supplied by ESP auth, so
+ * onboarding completes and the user is redirected to the workspace session.
  */
 export function WelcomeRoute() {
   const navigate = useNavigate();
   const local = useLocal();
-  const platform = usePlatform();
   const denAuth = useDenAuth();
   const [state, dispatch] = useReducer(welcomeReducer, initialWelcomeState);
   const [manualFolder, setManualFolder] = useState("");
@@ -145,7 +120,7 @@ export function WelcomeRoute() {
   const [organizationServerBusy, setOrganizationServerBusy] = useState(false);
   const [organizationServerError, setOrganizationServerError] = useState<string | null>(null);
   const [joinOrganizationOpen, setJoinOrganizationOpen] = useState(false);
-  const showOpenWorkModelsPromo = useOpenWorkModelsPromoEligibility();
+
   const denAuthTokenSnapshot = useSyncExternalStore(
     subscribeToDenSettings,
     readDenAuthTokenSnapshot,
@@ -283,8 +258,12 @@ export function WelcomeRoute() {
           if (targetSessionId) writeLastSessionFor(targetWorkspaceId, targetSessionId);
         }
         dispatch({ type: "close" });
-        // Show the provider selection step before navigating to the session.
-        dispatch({ type: "provider-step", workspaceId: targetWorkspaceId, sessionId: targetSessionId });
+        markOnboardingComplete();
+        const route = targetWorkspaceId
+          ? workspaceSessionRoute(targetWorkspaceId, targetSessionId)
+          : "/session";
+        navigate(route, { replace: true });
+        if (targetSessionId) focusPromptSoon();
 
       } catch (error) {
         dispatch({
@@ -295,7 +274,7 @@ export function WelcomeRoute() {
         dispatch({ type: "create:finish" });
       }
     },
-    [],
+    [markOnboardingComplete, navigate],
   );
 
   const handleCreateRemote = useCallback(
@@ -384,36 +363,7 @@ export function WelcomeRoute() {
     await handleCreateWorkspace("starter", folder);
   }, [handleCreateWorkspace, manualFolder]);
 
-  const handleTeamSignIn = useCallback(() => {
-    markOnboardingComplete();
-    const settings = readDenSettings();
-    platform.openLink(buildDenAuthUrl(settings.baseUrl || DEFAULT_DEN_BASE_URL, "sign-in"));
-  }, [markOnboardingComplete, platform]);
 
-  const finishOnboarding = useCallback(() => {
-    markOnboardingComplete();
-    navigate(state.pendingRoute ?? "/session", { replace: true });
-    if (state.pendingSessionId) focusPromptSoon();
-  }, [markOnboardingComplete, navigate, state.pendingRoute, state.pendingSessionId]);
-
-  const handleAttributionSubmit = useCallback(
-    (source: AttributionSource, aiPrompt?: string) => {
-      const prompt = aiPrompt?.trim().slice(0, 500) ?? "";
-      captureAnalyticsEvent("attribution_survey_submitted", {
-        source,
-        // User-volunteered survey answer (not session content); see survey UI.
-        ai_prompt: prompt || null,
-        ai_prompt_length: prompt.length,
-      });
-      finishOnboarding();
-    },
-    [finishOnboarding],
-  );
-
-  const handleAttributionSkip = useCallback(() => {
-    captureAnalyticsEvent("attribution_survey_skipped");
-    finishOnboarding();
-  }, [finishOnboarding]);
 
   if (holdSignedOutSurface) {
     return null;
@@ -429,7 +379,6 @@ export function WelcomeRoute() {
         onManualFolderChange={setManualFolder}
         onUseManualFolder={handleUseManualFolder}
         showManualFolder={import.meta.env.DEV && isDesktopRuntime()}
-        onTeamSignIn={handleTeamSignIn}
         onJoinOrganization={() => setJoinOrganizationOpen(true)}
         organizationServerBusy={organizationServerBusy}
         organizationServerError={organizationServerError}
@@ -465,41 +414,7 @@ export function WelcomeRoute() {
             : t("app.local_disabled_reason")
         }
       />
-      {state.providerStep ? (
-        <ProviderSelectionStep
-          showOpenWorkModels={showOpenWorkModelsPromo}
-          onOpenWorkModels={() => {
-            // Land on the OpenWork Models value-prop page when already
-            // signed in to Den; otherwise start sign-up. Previously this
-            // always opened a bare sign-up page — payment before value.
-            platform.openLink(getOpenWorkModelsActionUrl(denAuth.isSignedIn, "sign-up"));
-            const route = state.pendingWorkspaceId
-              ? workspaceSessionRoute(state.pendingWorkspaceId, state.pendingSessionId)
-              : "/session";
-            dispatch({ type: "attribution-step", route });
-          }}
-          onBringYourOwn={() => {
-            markOpenWorkModelsStartupPromoShown();
-            hideOpenWorkModelsPromo();
-            const route = state.pendingWorkspaceId
-              ? workspaceSessionRoute(state.pendingWorkspaceId, state.pendingSessionId)
-              : "/session";
-            dispatch({ type: "attribution-step", route: `${route}?onboarding=1` });
-          }}
-          onSkip={() => {
-            const route = state.pendingWorkspaceId
-              ? workspaceSessionRoute(state.pendingWorkspaceId, state.pendingSessionId)
-              : "/session";
-            dispatch({ type: "attribution-step", route });
-          }}
-        />
-      ) : null}
-      {state.attributionStep ? (
-        <AttributionStep
-          onSubmit={handleAttributionSubmit}
-          onSkip={handleAttributionSkip}
-        />
-      ) : null}
+
     </>
   );
 }

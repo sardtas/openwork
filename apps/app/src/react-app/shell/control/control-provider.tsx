@@ -799,27 +799,27 @@ export function OpenworkRouteControlActions() {
     },
     {
       id: "help.capabilities",
-      label: "What can OpenWork do?",
-      description: "List the main capabilities of OpenWork.",
+      label: "OpenWork 能做什么？",
+      description: "列出 OpenWork 的主要能力。",
       kind: "query",
       effects: { data: "read", ui: "none", external: false },
       sideEffect: "none",
       execute: () => ({
         capabilities: [
-          { id: "browse", label: "Browse the web", description: "Control a browser to navigate, scrape, and automate web tasks." },
-          { id: "providers", label: "AI model providers", description: "Connect Anthropic, OpenAI, Google, OpenRouter, Ollama, or other LLM providers." },
-          { id: "extensions", label: "Library", description: "Skills, connections, and tools your agent can use." },
-          { id: "voice", label: "Voice mode", description: "Talk to OpenWork with real-time voice using OpenAI Realtime." },
-          { id: "files", label: "File management", description: "Read, write, and organize files in your workspace." },
-          { id: "code", label: "Write and run code", description: "Generate, edit, and execute code with full tool access." },
-          { id: "computer-use", label: "Computer use", description: "Control your computer with screenshots and mouse/keyboard actions." },
-          { id: "skills", label: "Skills", description: "Install specialized skill packs for specific workflows." },
+          { id: "browse", label: "浏览网页", description: "控制浏览器进行导航、抓取和自动化网页任务。" },
+          { id: "providers", label: "AI 模型提供商", description: "连接 Anthropic、OpenAI、Google、OpenRouter、Ollama 或其他 LLM 提供商。" },
+          { id: "extensions", label: "资源库", description: "Agent 可使用的 Skills、连接和工具。" },
+          { id: "voice", label: "语音模式", description: "使用 OpenAI Realtime 与 OpenWork 实时语音对话。" },
+          { id: "files", label: "文件管理", description: "读取、写入和整理工作区中的文件。" },
+          { id: "code", label: "编写并运行代码", description: "在完整工具访问下生成、编辑和执行代码。" },
+          { id: "computer-use", label: "Computer Use", description: "通过截图和鼠标/键盘操作控制你的电脑。" },
+          { id: "skills", label: "Skills", description: "安装适用于特定工作流的专业 skill 包。" },
           ...(isDesktopRuntime()
-            ? [{ id: "automations", label: "Automations", description: "Schedule recurring tasks and background agents." }]
+            ? [{ id: "automations", label: "自动化", description: "安排重复任务和后台 Agent。" }]
             : []),
-          { id: "sharing", label: "Share sessions", description: "Share workspace sessions with collaborators via OpenWork Cloud." },
+          { id: "sharing", label: "共享会话", description: "通过 OpenWork Cloud 与协作者共享工作区会话。" },
         ],
-        hint: "Use settings.panel.open for settings such as AI providers, and route.extensions.skills to browse Library.",
+        hint: "使用 settings.panel.open 打开 AI 提供商等设置，使用 route.extensions.skills 浏览资源库。",
       }),
     },
   ], [navigate]);

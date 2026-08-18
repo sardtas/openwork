@@ -145,9 +145,9 @@ export function ComputerUseConfig({
   return (
     <Card variant="outline" size="sm">
       <CardHeader>
-        <CardTitle>Computer Use setup (Mac only)</CardTitle>
+        <CardTitle>Computer Use 设置（仅 Mac）</CardTitle>
         <CardDescription>
-          Computer Use only works on Mac. Connect the local MCP server and grant the macOS permissions it needs to control apps.
+          Computer Use 仅支持 Mac。连接本地 MCP 服务器，并授予控制应用所需的 macOS 权限。
         </CardDescription>
         <CardAction>
           <Button variant="ghost" size="icon-sm" onClick={() => void verify()} disabled={isBusy}>
@@ -164,10 +164,10 @@ export function ComputerUseConfig({
           </Alert>
         ) : null}
 
-        {/* Step 1 — MCP */}
+        {/* 第 1 步：MCP */}
         <SetupRow
-          title="1. Connect Computer Use MCP"
-          description="Adds the local Computer Use server to this workspace so Composer can use the computer-control tools."
+          title="1. 连接 Computer Use MCP"
+          description="将本地 Computer Use 服务器添加到此工作区，使 Composer 可以使用电脑控制工具。"
           complete={connected}
         >
           <Button
@@ -177,21 +177,21 @@ export function ComputerUseConfig({
           >
             {connecting ? <Loader2 className="size-4 shrink-0 animate-spin" /> : null}
             <span className="min-w-0 break-words">
-              {connected ? "Configured" : connecting ? "Connecting…" : "Connect MCP"}
+              {connected ? "已配置" : connecting ? "正在连接…" : "连接 MCP"}
             </span>
           </Button>
         </SetupRow>
 
-        {/* Step 2 — Permissions */}
+        {/* 第 2 步：权限 */}
         <SetupRow
-          title="2. Grant macOS permissions"
-          description="Opens the OpenWork Computer Use helper. Grant both permissions there, then click Verify below."
+          title="2. 授予 macOS 权限"
+          description="打开 OpenWork Computer Use 辅助程序。在其中授予两项权限后，点击下方的“验证”。"
           complete={allGranted}
         >
           <div className="flex w-full min-w-0 flex-col gap-3">
             <div className="grid gap-2">
-              <Pill label="Accessibility" granted={result?.accessibility === true} checked={result !== null} />
-              <Pill label="Screen Recording" granted={result?.screenRecording === true} checked={result !== null} />
+              <Pill label="辅助功能" granted={result?.accessibility === true} checked={result !== null} />
+              <Pill label="屏幕录制" granted={result?.screenRecording === true} checked={result !== null} />
             </div>
 
             <Button
@@ -205,7 +205,7 @@ export function ComputerUseConfig({
                 <Settings2 className="size-4 shrink-0" />
               )}
               <span className="min-w-0 wrap-break-word">
-                {isBusy ? "Opening…" : allGranted ? "Reopen helper" : "Grant permissions"}
+                {isBusy ? "正在打开…" : allGranted ? "重新打开辅助程序" : "授予权限"}
               </span>
             </Button>
           </div>
@@ -216,8 +216,8 @@ export function ComputerUseConfig({
         <div className="flex w-full flex-col gap-3">
           <p className="text-xs text-muted-foreground">
             {allGranted
-              ? "Permissions verified. Try a Composer prompt that uses Computer Use."
-              : "After granting permissions in the helper, click Verify."}
+              ? "权限已验证。请尝试发送一个使用 Computer Use 的 Composer 提示词。"
+              : "在辅助程序中授予权限后，点击“验证”。"}
           </p>
           <div className="flex w-full justify-end gap-2">
             {onRefresh ? (
@@ -225,7 +225,7 @@ export function ComputerUseConfig({
                 variant="outline"
                 onClick={() => void onRefresh?.()}
               >
-                Refresh
+                刷新
               </Button>
             ) : null}
             <Button
@@ -233,7 +233,7 @@ export function ComputerUseConfig({
               disabled={isBusy}
             >
               {isBusy ? <Loader2 className="size-4 shrink-0 animate-spin" /> : null}
-              Verify permissions
+              验证权限
             </Button>
           </div>
         </div>
@@ -291,7 +291,7 @@ function Pill({ label, granted, checked }: PillProps) {
           checked && !granted && "text-amber-11",
         )}
       >
-        {!checked ? "…" : granted ? "Granted" : "Needed"}
+        {!checked ? "…" : granted ? "已授予" : "需要授权"}
       </span>
     </div>
   );

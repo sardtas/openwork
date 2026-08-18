@@ -104,11 +104,11 @@ export function getSettingsTabIcon(tab: SettingsTab) {
 export function getSettingsTabLabel(tab: SettingsTab) {
   switch (tab) {
     case "ai":
-      return "AI Providers";
+      return "AI 提供商";
     case "preferences":
-      return "Preferences";
+      return "偏好设置";
     case "permissions":
-      return "Permissions";
+      return "权限";
     case "cloud-account":
       return t("settings.tab_cloud_account");
     case "connect":
@@ -136,7 +136,7 @@ export function getSettingsTabLabel(tab: SettingsTab) {
     case "debug":
       return t("settings.tab_debug");
     case "general":
-      return "Settings";
+      return "设置";
     default:
       return t("settings.tab_general");
   }
@@ -145,11 +145,11 @@ export function getSettingsTabLabel(tab: SettingsTab) {
 export function getSettingsTabDescription(tab: SettingsTab) {
   switch (tab) {
     case "ai":
-      return "Connect services that provide AI models";
+      return "连接提供 AI 模型的服务";
     case "preferences":
-      return "Default model, reasoning, and compaction";
+      return "默认模型、推理和上下文压缩";
     case "permissions":
-      return "Authorized folders and file access";
+      return "已授权文件夹和文件访问";
     case "cloud-account":
       return t("settings.tab_description_cloud_account");
     case "connect":
@@ -177,7 +177,7 @@ export function getSettingsTabDescription(tab: SettingsTab) {
     case "debug":
       return t("settings.tab_description_debug");
     case "general":
-      return "Overview of all settings";
+      return "所有设置概览";
     default:
       return t("settings.tab_description_general");
   }

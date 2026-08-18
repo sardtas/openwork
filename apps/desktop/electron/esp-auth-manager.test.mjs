@@ -102,4 +102,25 @@ describe("ESP authentication manager", () => {
     await manager.logout();
     assert.equal(cleared, 2);
   });
+
+  it("returns the XKW runtime provider while status keeps the token private", async () => {
+    const manager = createEspAuthManager({
+      callbackServer: { start: async () => {}, stop: async () => {} },
+      authClient: {
+        exchangeCode: async () => SESSION,
+        listModels: async ({ accessToken }) => {
+          assert.equal(accessToken, SESSION.accessToken);
+          return [{ id: "xkw-chat", name: "xkw-chat" }];
+        },
+      },
+      sessionStore: { read: async () => SESSION, write: async () => {}, clear: async () => {} },
+      now: () => 1_000,
+    });
+
+    assert.deepEqual(await manager.runtimeProvider(), {
+      accessToken: SESSION.accessToken,
+      models: [{ id: "xkw-chat", name: "xkw-chat" }],
+    });
+    assert.doesNotMatch(JSON.stringify(await manager.status()), /access/);
+  });
 });

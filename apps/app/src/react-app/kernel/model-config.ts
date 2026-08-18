@@ -151,7 +151,8 @@ export function readStoredDefaultModel(): ModelRef {
   if (typeof window === "undefined") return DEFAULT_MODEL;
   try {
     const stored = window.localStorage.getItem(MODEL_PREF_KEY);
-    return parseModelRef(stored) ?? DEFAULT_MODEL;
+    const parsed = parseModelRef(stored);
+    return parsed?.providerID === "xkw" ? parsed : DEFAULT_MODEL;
   } catch {
     return DEFAULT_MODEL;
   }

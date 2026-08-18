@@ -2,6 +2,7 @@ import { verifyEspIdToken } from "./esp-id-token.mjs";
 
 const ESP_TOKEN_URL = "https://test-esp.xkw.cn/oauth2/token";
 const ESP_JWKS_URL = "https://test-esp.xkw.cn/oauth2/jwks";
+const ESP_MODELS_URL = "https://test-esp.xkw.cn/ai/v1/models";
 const ESP_CLIENT_ID = "xkw-agent";
 const ESP_REDIRECT_URI = "http://127.0.0.1:17836/auth/callback";
 
@@ -88,5 +89,27 @@ export function createEspAuthClient({
     };
   }
 
-  return { exchangeCode };
+  async function listModels({ accessToken }) {
+    const modelsResponse = await fetchImpl(ESP_MODELS_URL, {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    const payload = await jsonResponse(modelsResponse);
+    if (!modelsResponse.ok) throw espError(payload, modelsResponse.status);
+    if (!isObject(payload) || !Array.isArray(payload.data)) {
+      throw new Error("ESP model response was invalid.");
+    }
+    const models = payload.data.flatMap((value) => {
+      if (!isObject(value)) return [];
+      const id = typeof value.id === "string" ? value.id.trim() : "";
+      return id ? [{ id, name: id }] : [];
+    });
+    if (models.length === 0) throw new Error("ESP returned no available models.");
+    return models;
+  }
+
+  return { exchangeCode, listModels };
 }
